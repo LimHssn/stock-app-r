@@ -126,6 +126,9 @@
     <h3 id="itemTitle">Add item</h3>
     <label for="fName">Item name</label>
     <input class="field" id="fName" required autocomplete="off" placeholder="e.g. Fresh milk">
+    <label for="fVendor">Vendor</label>
+    <input class="field" id="fVendor" list="vendorList" autocomplete="off" placeholder="e.g. Island Dairy Supplies">
+    <datalist id="vendorList"></datalist>
     <div class="row">
       <div>
         <label for="fCat">Category</label>
@@ -261,7 +264,7 @@
         const low = isLow(it);
         html += `<div class="item${low ? ' low' : ''}" data-id="${it.id}">
           <button class="info" data-edit><div class="nm">${esc(it.name)}</div>
-            <div class="meta">${low ? (it.qty === 0 ? 'Out of stock' : 'Low') + ' · ' : ''}min ${fmt(it.min)}${it.unit ? ' ' + esc(it.unit) : ''}</div></button>
+            <div class="meta">${low ? (it.qty === 0 ? 'Out of stock' : 'Low') + ' · ' : ''}min ${fmt(it.min)}${it.unit ? ' ' + esc(it.unit) : ''}${it.vendor ? ' · ' + esc(it.vendor) : ''}</div></button>
           <div class="stepper">
             <button data-step="-1" aria-label="Decrease">−</button>
             <input type="number" inputmode="decimal" min="0" step="any" value="${fmt(it.qty)}" aria-label="Quantity of ${esc(it.name)}">
@@ -282,7 +285,7 @@
     if (row && filter === 'all') {
       const low = isLow(it);
       row.classList.toggle('low', low);
-      row.querySelector('.meta').textContent = (low ? (it.qty === 0 ? 'Out of stock · ' : 'Low · ') : '') + `min ${fmt(it.min)}${it.unit ? ' ' + it.unit : ''}`;
+      row.querySelector('.meta').textContent = (low ? (it.qty === 0 ? 'Out of stock · ' : 'Low · ') : '') + `min ${fmt(it.min)}${it.unit ? ' ' + it.unit : ''}${it.vendor ? ' · ' + it.vendor : ''}`;
       row.querySelector('input').value = fmt(it.qty);
       const lows = state.items.filter(isLow).length;
       $('#lowCount').textContent = lows; $('#sendBtn').disabled = !lows;
@@ -318,11 +321,14 @@
     $('#fName').value = editing ? editing.name : '';
     $('#fCat').value = editing ? editing.category || '' : '';
     $('#fUnit').value = editing ? editing.unit || '' : '';
+    $('#fVendor').value = editing ? editing.vendor || '' : '';
     $('#fQty').value = editing ? editing.qty : 0;
     $('#fMin').value = editing ? editing.min : 0;
     $('#delBtn').hidden = !editing;
     const cats = [...new Set(state.items.map(i => (i.category || '').trim()).filter(Boolean))].sort();
     $('#catList').innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join('');
+    const vendors = [...new Set(state.items.map(i => (i.vendor || '').trim()).filter(Boolean))].sort();
+    $('#vendorList').innerHTML = vendors.map(v => `<option>${esc(v)}</option>`).join('');
     $('#itemDlg').showModal();
     if (!editing) setTimeout(() => $('#fName').focus(), 50);
   }
@@ -331,7 +337,7 @@
   $('#itemForm').addEventListener('submit', e => {
     e.preventDefault();
     const name = $('#fName').value.trim(); if (!name) return;
-    const data = { name, category: $('#fCat').value.trim(), unit: $('#fUnit').value.trim(), qty: num($('#fQty').value), min: num($('#fMin').value), updated: Date.now() };
+    const data = { name, vendor: $('#fVendor').value.trim(), category: $('#fCat').value.trim(), unit: $('#fUnit').value.trim(), qty: num($('#fQty').value), min: num($('#fMin').value), updated: Date.now() };
     if (editing) Object.assign(editing, data); else state.items.push(Object.assign({ id: uid() }, data));
     save(); $('#itemDlg').close(); render(); toast(editing ? 'Saved' : 'Item added');
   });
@@ -342,14 +348,24 @@
 
   // ---------- send low stock ----------
   function buildMessage() {
-    const lows = sorted(state.items.filter(isLow));
+    // Group low items by vendor (case-insensitive), vendors A–Z, "No vendor" last
+    const groups = new Map();
+    for (const it of state.items.filter(isLow)) {
+      const v = (it.vendor || '').trim(), key = v.toLowerCase();
+      if (!groups.has(key)) groups.set(key, { name: v || 'No vendor', items: [] });
+      groups.get(key).items.push(it);
+    }
+    const order = [...groups.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
     const d = new Date();
     const when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    let out = `*${state.brand.name ? state.brand.name + ' – ' : ''}Low stock*\n${when}\n`, cat = null;
-    for (const it of lows) {
-      if (catOf(it) !== cat) { cat = catOf(it); out += `\n*${cat}*\n`; }
-      const u = it.unit ? ' ' + it.unit : '';
-      out += `• ${it.name}: ${it.qty === 0 ? 'OUT' : fmt(it.qty) + u + ' left'}\n`;
+    let out = `*${state.brand.name ? state.brand.name + ' – ' : ''}Low stock*\n${when}\n`;
+    for (const key of order) {
+      const g = groups.get(key);
+      out += `\n*${g.name}*\n`;
+      for (const it of g.items.sort((a, b) => a.name.localeCompare(b.name))) {
+        const u = it.unit ? ' ' + it.unit : '';
+        out += `• ${it.name}: ${it.qty === 0 ? 'OUT' : fmt(it.qty) + u + ' left'}\n`;
+      }
     }
     return out.trim();
   }
@@ -387,7 +403,7 @@
       const data = JSON.parse(await f.text());
       if (data.app !== 'stock-app' || !Array.isArray(data.items)) throw new Error('bad');
       if (!confirm(`Restore ${data.items.length} items from this backup? This replaces the current list.`)) return;
-      state.items = data.items.map(i => ({ id: i.id || uid(), name: String(i.name || 'Item'), category: i.category || '', unit: i.unit || '', qty: num(i.qty), min: num(i.min), updated: i.updated || Date.now() }));
+      state.items = data.items.map(i => ({ id: i.id || uid(), name: String(i.name || 'Item'), vendor: String(i.vendor || ''), category: i.category || '', unit: i.unit || '', qty: num(i.qty), min: num(i.min), updated: i.updated || Date.now() }));
       if (data.brand && typeof data.brand === 'object') state.brand = { name: String(data.brand.name || ''), logo: /^data:image\//.test(data.brand.logo || '') ? data.brand.logo : '' };
       save(); renderBrand(); render(); renderSettings(); toast('Backup restored');
     } catch (err) { toast('That is not a stock backup file'); }

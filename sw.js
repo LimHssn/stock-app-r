@@ -1,6 +1,6 @@
 // Keeps the app files on the phone so it opens without internet.
 // Stock data is NOT here – it lives in the phone's local storage.
-const CACHE = 'stock-app-v1';
+const CACHE = 'stock-app-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
