@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#006442">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stock">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Stock</title>
+<style>
+  :root{
+    --green:#006442; --green-dark:#004d33; --cream:#dee9e5;
+    --bg:#f4f7f5; --card:#ffffff; --ink:#15261f; --muted:#5f6f68; --line:#dbe3df;
+    --low:#b3261e; --low-bg:#fbeceb;
+    --serif: "Iowan Old Style","Palatino","Georgia",serif;
+    --sans: -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+
+  header{
+    position:sticky;top:0;z-index:5;background:var(--green);color:var(--cream);
+    padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;
+  }
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand img{height:44px;display:block}
+  .brand .bname{font-family:var(--serif);font-size:24px;font-weight:600;letter-spacing:.01em}
+  .brand span{font-family:var(--serif);font-size:15px;letter-spacing:.12em;text-transform:uppercase;opacity:.85;border-left:1px solid rgba(222,233,229,.4);padding-left:10px}
+  .iconbtn{background:transparent;border:1px solid rgba(222,233,229,.35);border-radius:12px;width:42px;height:42px;display:grid;place-items:center;color:var(--cream)}
+  .iconbtn svg{width:22px;height:22px}
+
+  .controls{display:flex;gap:8px;margin-top:12px}
+  .search{flex:1;min-width:0;border:0;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.12);color:var(--cream);outline:none}
+  .search::placeholder{color:rgba(222,233,229,.7)}
+  .seg{flex-shrink:0;display:flex;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
+  .seg button{border:0;background:transparent;color:var(--cream);padding:7px 12px;border-radius:9px;font-size:14px;font-weight:600;white-space:nowrap}
+  .seg button.on{background:var(--cream);color:var(--green)}
+
+  .banner{margin:12px 16px 0;padding:12px 14px;border-radius:14px;background:#fff7e0;border:1px solid #f0dfa8;font-size:14px;line-height:1.4;display:flex;gap:10px;align-items:flex-start}
+  .banner b{display:block}
+  .banner button{margin-left:auto;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:0 2px}
+  .banner .act{margin:8px 0 0;border:0;background:var(--green);color:#fff;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:600}
+
+  main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
+  h2.cat{font-family:var(--serif);font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--green);margin:20px 4px 8px}
+  .item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:8px}
+  .item.low{border-color:#efc4c1;background:var(--low-bg)}
+  .item .info{flex:1;min-width:0;border:0;background:none;text-align:left;padding:4px 0}
+  .item .nm{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .meta{font-size:13px;color:var(--muted);margin-top:2px}
+  .item.low .meta{color:var(--low);font-weight:600}
+  .stepper{display:flex;align-items:center;gap:4px}
+  .stepper button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px;line-height:1;color:var(--green);font-weight:500}
+  .stepper button:active{background:var(--cream)}
+  .stepper input{width:54px;height:40px;text-align:center;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:17px;-moz-appearance:textfield}
+  .item.low .stepper input{color:var(--low);border-color:#efc4c1}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  .empty{text-align:center;color:var(--muted);padding:60px 20px;line-height:1.5}
+  .empty .big{font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:6px}
+
+  .bottombar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(244,247,245,0))}
+  .btn{border:0;border-radius:14px;padding:15px 18px;font-weight:700;font-size:16px}
+  .btn.primary{flex:1;background:var(--green);color:#fff;box-shadow:0 6px 18px rgba(0,100,66,.25)}
+  .btn.primary:disabled{background:#9fb5ab;box-shadow:none}
+  .btn.add{background:#fff;color:var(--green);border:1.5px solid var(--green);min-width:58px;font-size:24px;padding:10px 16px}
+  .btn.ghost{background:#eef2f0;color:var(--ink)}
+  .btn.danger{background:none;color:var(--low);padding-left:0}
+  .count{display:inline-block;min-width:24px;padding:1px 7px;border-radius:99px;background:var(--cream);color:var(--green);margin-left:6px;font-size:14px}
+
+  dialog{border:0;padding:0;width:100%;max-width:560px;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--card);color:var(--ink)}
+  dialog::backdrop{background:rgba(10,30,20,.45)}
+  .sheet{padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+  .sheet h3{font-family:var(--serif);font-size:22px;margin:0 0 14px;color:var(--green)}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+  .field{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafcfb;font-size:16px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .actions{display:flex;gap:10px;margin-top:20px;align-items:center}
+  .actions .btn.primary{box-shadow:none}
+  pre.msg{white-space:pre-wrap;background:#f1f5f3;border-radius:12px;padding:12px;font:14px/1.45 var(--sans);max-height:45vh;overflow:auto;margin:0}
+  .hint{font-size:13px;color:var(--muted);line-height:1.45;margin-top:8px}
+  .setting{border-top:1px solid var(--line);padding:14px 0}
+  .setting:first-of-type{border-top:0}
+  .setting b{display:block;margin-bottom:3px}
+  .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="brand" id="brand"></div>
+    <button class="iconbtn" id="settingsBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+  <div class="controls">
+    <input class="search" id="search" type="search" placeholder="Search items" autocomplete="off">
+    <div class="seg" role="tablist">
+      <button id="fAll" class="on">All</button>
+      <button id="fLow">Low</button>
+    </div>
+  </div>
+</header>
+
+<div id="banners"></div>
+<main id="list"></main>
+
+<div class="bottombar">
+  <button class="btn add" id="addBtn" aria-label="Add item">+</button>
+  <button class="btn primary" id="sendBtn">Send low stock <span class="count" id="lowCount">0</span></button>
+</div>
+
+<!-- Add / edit item -->
+<dialog id="itemDlg">
+  <form class="sheet" method="dialog" id="itemForm">
+    <h3 id="itemTitle">Add item</h3>
+    <label for="fName">Item name</label>
+    <input class="field" id="fName" required autocomplete="off" placeholder="e.g. Fresh milk">
+    <div class="row">
+      <div>
+        <label for="fCat">Category</label>
+        <input class="field" id="fCat" list="catList" autocomplete="off" placeholder="e.g. Dairy">
+        <datalist id="catList"></datalist>
+      </div>
+      <div>
+        <label for="fUnit">Unit</label>
+        <input class="field" id="fUnit" list="unitList" autocomplete="off" placeholder="e.g. L">
+        <datalist id="unitList"><option>pcs</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>packs</option><option>boxes</option><option>bottles</option><option>cans</option><option>bags</option></datalist>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="fQty">In stock now</label>
+        <input class="field" id="fQty" type="number" inputmode="decimal" min="0" step="any" value="0">
+      </div>
+      <div>
+        <label for="fMin">Low when at or below</label>
+        <input class="field" id="fMin" type="number" inputmode="decimal" min="0" step="any" value="0">
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="delBtn" hidden>Delete</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" style="flex:0 0 auto">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Send low stock -->
+<dialog id="sendDlg">
+  <div class="sheet">
+    <h3>Low stock message</h3>
+    <pre class="msg" id="msgText"></pre>
+    <p class="hint">WhatsApp will open and ask who to send it to.</p>
+    <div class="actions">
+      <button class="btn ghost" data-close>Close</button>
+      <button class="btn ghost" id="copyBtn">Copy</button>
+      <button class="btn primary" id="waBtn">Open WhatsApp</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Settings -->
+<dialog id="setDlg">
+  <div class="sheet">
+    <h3>Settings &amp; backup</h3>
+    <div class="setting">
+      <b>Cafe name &amp; logo</b>
+      <div class="hint">Saved on this phone only. Shown in the header and the WhatsApp message.</div>
+      <label for="bName">Name</label>
+      <input class="field" id="bName" autocomplete="off" placeholder="Cafe name">
+      <div class="actions" style="margin-top:10px">
+        <button class="btn ghost" id="logoBtn">Choose logo</button>
+        <button class="btn danger" id="logoClear">Remove logo</button>
+      </div>
+      <input type="file" id="logoFile" accept="image/*" hidden>
+    </div>
+    <div class="setting">
+      <b>Back up stock list</b>
+      <div class="hint" id="backupInfo"></div>
+      <div class="actions" style="margin-top:10px"><button class="btn primary" id="exportBtn">Save backup file</button></div>
+    </div>
+    <div class="setting">
+      <b>Restore from backup</b>
+      <div class="hint">Replaces everything on this phone with the backup file.</div>
+      <div class="actions" style="margin-top:10px"><button class="btn ghost" id="importBtn">Choose backup file</button></div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="setting">
+      <b>Storage</b>
+      <div class="hint" id="storageInfo">Checking…</div>
+    </div>
+    <div class="actions"><span style="flex:1"></span><button class="btn ghost" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'stock-app-v1';
+  const $ = s => document.querySelector(s);
+
+  // ---------- storage (data never leaves this phone) ----------
+  let state = { items: [], lastBackup: null, brand: { name: '', logo: '' } };
+  try { const raw = localStorage.getItem(KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch (e) {}
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast('Could not save on this phone'); }
+  }
+  // Ask iOS to keep our data even when the phone is low on space.
+  async function askPersist() {
+    try { if (navigator.storage && navigator.storage.persist) return await navigator.storage.persist(); } catch (e) {}
+    return false;
+  }
+  askPersist();
+
+  // ---------- helpers ----------
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : 0; };
+  const isLow = it => it.qty <= it.min;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const catOf = it => (it.category || '').trim() || 'Other';
+  const fmt = n => String(n);
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
+  function sorted(items) {
+    return [...items].sort((a, b) => catOf(a).localeCompare(catOf(b)) || a.name.localeCompare(b.name));
+  }
+
+  // ---------- list ----------
+  let filter = 'all', query = '';
+  function render() {
+    const lows = state.items.filter(isLow);
+    $('#lowCount').textContent = lows.length;
+    $('#sendBtn').disabled = lows.length === 0;
+    $('#fLow').textContent = lows.length ? `Low (${lows.length})` : 'Low';
+
+    let items = filter === 'low' ? lows : state.items;
+    if (query) items = items.filter(it => (it.name + ' ' + catOf(it)).toLowerCase().includes(query));
+    const list = $('#list');
+
+    if (!state.items.length) {
+      list.innerHTML = `<div class="empty"><div class="big">No items yet</div>Tap <b>+</b> to add your first stock item,<br>or restore a backup in Settings.</div>`;
+    } else if (!items.length) {
+      list.innerHTML = `<div class="empty"><div class="big">${filter === 'low' && !query ? 'All stocked up' : 'Nothing found'}</div>${filter === 'low' && !query ? 'No items are at or below their low level.' : ''}</div>`;
+    } else {
+      let html = '', cat = null;
+      for (const it of sorted(items)) {
+        if (catOf(it) !== cat) { cat = catOf(it); html += `<h2 class="cat">${esc(cat)}</h2>`; }
+        const low = isLow(it);
+        html += `<div class="item${low ? ' low' : ''}" data-id="${it.id}">
+          <button class="info" data-edit><div class="nm">${esc(it.name)}</div>
+            <div class="meta">${low ? (it.qty === 0 ? 'Out of stock' : 'Low') + ' · ' : ''}min ${fmt(it.min)}${it.unit ? ' ' + esc(it.unit) : ''}</div></button>
+          <div class="stepper">
+            <button data-step="-1" aria-label="Decrease">−</button>
+            <input type="number" inputmode="decimal" min="0" step="any" value="${fmt(it.qty)}" aria-label="Quantity of ${esc(it.name)}">
+            <button data-step="1" aria-label="Increase">+</button>
+          </div></div>`;
+      }
+      list.innerHTML = html;
+    }
+    renderBanners();
+  }
+
+  const find = id => state.items.find(i => i.id === id);
+  function setQty(id, q) {
+    const it = find(id); if (!it) return;
+    it.qty = Math.max(0, q); it.updated = Date.now(); save();
+    // update only this row so typing isn't interrupted
+    const row = document.querySelector(`.item[data-id="${id}"]`);
+    if (row && filter === 'all') {
+      const low = isLow(it);
+      row.classList.toggle('low', low);
+      row.querySelector('.meta').textContent = (low ? (it.qty === 0 ? 'Out of stock · ' : 'Low · ') : '') + `min ${fmt(it.min)}${it.unit ? ' ' + it.unit : ''}`;
+      row.querySelector('input').value = fmt(it.qty);
+      const lows = state.items.filter(isLow).length;
+      $('#lowCount').textContent = lows; $('#sendBtn').disabled = !lows;
+      $('#fLow').textContent = lows ? `Low (${lows})` : 'Low';
+    } else render();
+  }
+
+  $('#list').addEventListener('click', e => {
+    const row = e.target.closest('.item'); if (!row) return;
+    const id = row.dataset.id;
+    const step = e.target.closest('[data-step]');
+    if (step) { const it = find(id); setQty(id, Math.round((it.qty + Number(step.dataset.step)) * 1000) / 1000); return; }
+    if (e.target.closest('[data-edit]')) openItem(id);
+  });
+  $('#list').addEventListener('change', e => {
+    if (e.target.matches('.stepper input')) setQty(e.target.closest('.item').dataset.id, num(e.target.value));
+  });
+  $('#list').addEventListener('focusin', e => { if (e.target.matches('.stepper input')) e.target.select(); });
+
+  $('#search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+  $('#fAll').onclick = () => { filter = 'all'; $('#fAll').classList.add('on'); $('#fLow').classList.remove('on'); render(); };
+  $('#fLow').onclick = () => { filter = 'low'; $('#fLow').classList.add('on'); $('#fAll').classList.remove('on'); render(); };
+
+  // ---------- dialogs ----------
+  document.querySelectorAll('dialog').forEach(d => {
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+  });
+
+  let editing = null;
+  function openItem(id) {
+    editing = id ? find(id) : null;
+    $('#itemTitle').textContent = editing ? 'Edit item' : 'Add item';
+    $('#fName').value = editing ? editing.name : '';
+    $('#fCat').value = editing ? editing.category || '' : '';
+    $('#fUnit').value = editing ? editing.unit || '' : '';
+    $('#fQty').value = editing ? editing.qty : 0;
+    $('#fMin').value = editing ? editing.min : 0;
+    $('#delBtn').hidden = !editing;
+    const cats = [...new Set(state.items.map(i => (i.category || '').trim()).filter(Boolean))].sort();
+    $('#catList').innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join('');
+    $('#itemDlg').showModal();
+    if (!editing) setTimeout(() => $('#fName').focus(), 50);
+  }
+    $('#addBtn').onclick = () => openItem(null);
+
+  $('#itemForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#fName').value.trim(); if (!name) return;
+    const data = { name, category: $('#fCat').value.trim(), unit: $('#fUnit').value.trim(), qty: num($('#fQty').value), min: num($('#fMin').value), updated: Date.now() };
+    if (editing) Object.assign(editing, data); else state.items.push(Object.assign({ id: uid() }, data));
+    save(); $('#itemDlg').close(); render(); toast(editing ? 'Saved' : 'Item added');
+  });
+  $('#delBtn').onclick = () => {
+    if (!editing || !confirm(`Delete "${editing.name}"?`)) return;
+    state.items = state.items.filter(i => i !== editing); save(); $('#itemDlg').close(); render(); toast('Deleted');
+  };
+
+  // ---------- send low stock ----------
+  function buildMessage() {
+    const lows = sorted(state.items.filter(isLow));
+    const d = new Date();
+    const when = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    let out = `*${state.brand.name ? state.brand.name + ' – ' : ''}Low stock*\n${when}\n`, cat = null;
+    for (const it of lows) {
+      if (catOf(it) !== cat) { cat = catOf(it); out += `\n*${cat}*\n`; }
+      const u = it.unit ? ' ' + it.unit : '';
+      out += `• ${it.name}: ${it.qty === 0 ? 'OUT' : fmt(it.qty) + u + ' left'}\n`;
+    }
+    return out.trim();
+  }
+  $('#sendBtn').onclick = () => { $('#msgText').textContent = buildMessage(); $('#sendDlg').showModal(); };
+  $('#waBtn').onclick = () => {
+    // wa.me with no number opens WhatsApp and lets staff pick the chat
+    location.href = 'https://wa.me/?text=' + encodeURIComponent(buildMessage());
+  };
+  $('#copyBtn').onclick = async () => {
+    try { await navigator.clipboard.writeText(buildMessage()); toast('Copied'); }
+    catch (e) { toast('Copy not available – select the text instead'); }
+  };
+
+  // ---------- backup / restore ----------
+  const daysSince = t => t ? Math.floor((Date.now() - t) / 86400000) : null;
+  async function exportBackup() {
+    const data = JSON.stringify({ app: 'stock-app', version: 1, exported: new Date().toISOString(), brand: state.brand, items: state.items }, null, 2);
+    const name = `stock-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const file = new File([data], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Stock backup' });
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
+      state.lastBackup = Date.now(); save(); renderSettings(); render(); toast('Backup saved');
+    } catch (e) { if (e && e.name !== 'AbortError') toast('Backup failed'); }
+  }
+  $('#exportBtn').onclick = exportBackup;
+  $('#importBtn').onclick = () => $('#importFile').click();
+  $('#importFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data.app !== 'stock-app' || !Array.isArray(data.items)) throw new Error('bad');
+      if (!confirm(`Restore ${data.items.length} items from this backup? This replaces the current list.`)) return;
+      state.items = data.items.map(i => ({ id: i.id || uid(), name: String(i.name || 'Item'), category: i.category || '', unit: i.unit || '', qty: num(i.qty), min: num(i.min), updated: i.updated || Date.now() }));
+      if (data.brand && typeof data.brand === 'object') state.brand = { name: String(data.brand.name || ''), logo: /^data:image\//.test(data.brand.logo || '') ? data.brand.logo : '' };
+      save(); renderBrand(); render(); renderSettings(); toast('Backup restored');
+    } catch (err) { toast('That is not a stock backup file'); }
+  };
+
+  async function renderSettings() {
+    const d = daysSince(state.lastBackup);
+    $('#backupInfo').textContent = state.lastBackup ? `Last backup ${d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'}. Save it to Files or send it to yourself.` : 'No backup yet. Save one to Files or send it to yourself.';
+    let persisted = false;
+    try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; } catch (e) {}
+    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    $('#storageInfo').textContent = `${state.items.length} items stored on this phone only. ` +
+      (standalone ? 'Running as home-screen app. ' : 'Not opened from the home screen. ') +
+      (persisted ? 'Protected storage is on.' : 'Protected storage not granted – keep backups.');
+  }
+  $('#settingsBtn').onclick = () => { $('#bName').value = state.brand.name || ''; renderSettings(); $('#setDlg').showModal(); };
+
+  // ---------- banners ----------
+  const dismissed = {};
+  function renderBanners() {
+    const b = [];
+    const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (ios && !standalone && !dismissed.install)
+      b.push(`<div class="banner"><div><b>Add to Home Screen</b>Tap the Share button, then “Add to Home Screen”. Always open the app from that icon – Safari keeps a separate copy of the data.</div><button data-dismiss="install" aria-label="Dismiss">×</button></div>`);
+    const d = daysSince(state.lastBackup);
+    if (state.items.length >= 5 && (d === null || d >= 7) && !dismissed.backup)
+      b.push(`<div class="banner"><div><b>Time for a backup</b>${d === null ? 'No backup yet.' : `Last backup ${d} days ago.`}<br><button class="act" data-backup>Save backup</button></div><button data-dismiss="backup" aria-label="Dismiss">×</button></div>`);
+    $('#banners').innerHTML = b.join('');
+  }
+  $('#banners').addEventListener('click', e => {
+    const x = e.target.closest('[data-dismiss]'); if (x) { dismissed[x.dataset.dismiss] = true; renderBanners(); }
+    if (e.target.closest('[data-backup]')) exportBackup();
+  });
+
+  // ---------- branding (kept on the phone, not in the code) ----------
+  function renderBrand() {
+    const b = state.brand || {};
+    $('#brand').innerHTML = (b.logo ? `<img src="${b.logo}" alt="${esc(b.name || 'Logo')}">` : `<div class="bname">${esc(b.name || 'Stock')}</div>`)
+      + (b.logo || b.name ? '<span>Stock</span>' : '');
+    document.title = b.name ? b.name + ' Stock' : 'Stock';
+  }
+  $('#bName').addEventListener('change', e => { state.brand.name = e.target.value.trim(); save(); renderBrand(); });
+  $('#logoBtn').onclick = () => $('#logoFile').click();
+  $('#logoClear').onclick = () => { state.brand.logo = ''; save(); renderBrand(); toast('Logo removed'); };
+  $('#logoFile').onchange = e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      // shrink to header size so it fits comfortably in phone storage
+      const h = Math.min(132, img.height), w = Math.round(img.width * h / img.height);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      state.brand.logo = c.toDataURL('image/png'); save(); renderBrand(); toast('Logo saved');
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => toast('Could not read that image');
+    img.src = URL.createObjectURL(f);
+  };
+
+  if (!state.brand) state.brand = { name: '', logo: '' };
+  renderBrand();
+  render();
+
+  // ---------- offline support ----------
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
