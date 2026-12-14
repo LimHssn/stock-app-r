@@ -64,6 +64,12 @@
   .item.low .stepper input{color:var(--low);border-color:#efc4c1}
   input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
+  .countbtn{border:1px solid rgba(222,233,229,.35);background:transparent;color:var(--cream);border-radius:12px;height:42px;padding:0 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+  .countbtn svg{width:18px;height:18px}
+  body.counting .countbtn{background:var(--cream);color:var(--green);border-color:var(--cream)}
+  .tools{display:flex;gap:8px}
+  body:not(.counting) .stepper button{visibility:hidden}
+  body:not(.counting) .stepper input{pointer-events:none;border-color:transparent !important;background:transparent}
   .empty{text-align:center;color:var(--muted);padding:60px 20px;line-height:1.5}
   .empty .big{font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:6px}
 
@@ -99,9 +105,12 @@
 <header>
   <div class="top">
     <div class="brand" id="brand"></div>
+    <div class="tools">
+    <button class="countbtn" id="countBtn" aria-pressed="false"><svg id="lockIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="countLbl">Count</span></button>
     <button class="iconbtn" id="settingsBtn" aria-label="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
+    </div>
   </div>
   <div class="controls">
     <input class="search" id="search" type="search" placeholder="Search items" autocomplete="off">
@@ -297,7 +306,7 @@
     const row = e.target.closest('.item'); if (!row) return;
     const id = row.dataset.id;
     const step = e.target.closest('[data-step]');
-    if (step) { const it = find(id); setQty(id, Math.round((it.qty + Number(step.dataset.step)) * 1000) / 1000); return; }
+    if (step && document.body.classList.contains('counting')) { const it = find(id); setQty(id, Math.round((it.qty + Number(step.dataset.step)) * 1000) / 1000); return; }
     if (e.target.closest('[data-edit]')) openItem(id);
   });
   $('#list').addEventListener('change', e => {
@@ -463,6 +472,22 @@
     img.onerror = () => toast('Could not read that image');
     img.src = URL.createObjectURL(f);
   };
+
+  // ---------- count lock: stock can only change after tapping Count ----------
+  function setCounting(on) {
+    document.body.classList.toggle('counting', on);
+    $('#countBtn').setAttribute('aria-pressed', on);
+    $('#countLbl').textContent = on ? 'Done' : 'Count';
+    $('#lockIcon').style.display = on ? 'none' : '';
+    if (!on && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  $('#countBtn').onclick = () => setCounting(!document.body.classList.contains('counting'));
+  // lock again whenever the app is closed or put in the background
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setCounting(false); });
+  $('#list').addEventListener('click', e => {
+    if (!document.body.classList.contains('counting') && e.target.closest('.stepper')) toast('Tap Count to change stock');
+  }, true);
+  setCounting(false);
 
   if (!state.brand) state.brand = { name: '', logo: '' };
   renderBrand();
