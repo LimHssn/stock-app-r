@@ -68,7 +68,11 @@
   .countbtn svg{width:18px;height:18px}
   body.counting .countbtn{background:var(--cream);color:var(--green);border-color:var(--cream)}
   .tools{display:flex;gap:8px}
-  body:not(.counting) .stepper button{visibility:hidden}
+  body:not(.counting) .stepper button{display:none}
+  .stepper .unit{display:none}
+  body:not(.counting) .stepper .unit{display:block;min-width:44px;font-size:15px;color:var(--muted);font-weight:500}
+  body:not(.counting) .item.low .stepper .unit{color:var(--low)}
+  body:not(.counting) .stepper input{text-align:right;padding-right:6px}
   body:not(.counting) .stepper input{pointer-events:none;border-color:transparent !important;background:transparent}
   .empty{text-align:center;color:var(--muted);padding:60px 20px;line-height:1.5}
   .empty .big{font-family:var(--serif);font-size:22px;color:var(--ink);margin-bottom:6px}
@@ -277,6 +281,7 @@
           <div class="stepper">
             <button data-step="-1" aria-label="Decrease">−</button>
             <input type="number" inputmode="decimal" min="0" step="any" value="${fmt(it.qty)}" aria-label="Quantity of ${esc(it.name)}">
+            <span class="unit">${esc(it.unit || '')}</span>
             <button data-step="1" aria-label="Increase">+</button>
           </div></div>`;
       }
